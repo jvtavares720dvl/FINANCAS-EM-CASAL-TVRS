@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Nossa Conta - Finanças do Casal</title>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --success: #10b981;
+            --danger: #ef4444;
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --text-dark: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        }
+
+        html, body {
+            overflow-x: hidden;
+            background-color: var(--bg-color);
+            color: var(--text-dark);
+        }
+
+        body {
+            padding-bottom: 90px;
+        }
+        
+        /* Remove títulos automáticos e placeholders estranhos de campos de data no Android/Kodular */
+        input[type="date"]::-webkit-datetime-edit-fields-wrapper {
+            position: relative;
+        }
+
+        input[type="date"]::before {
+            content: attr(placeholder);
+            width: 100%;
+        }
+
+        /* Força o sumiço de labels fantasmas como "textflrdatepicker" injetadas pelo WebView */
+        input[type="date"] {
+            -webkit-appearance: none;
+            min-width: 100%;
+        }
+        .container {
+            width: 100%;
+            padding: 12px;
+            margin: 0 auto;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            background: var(--card-bg);
+            padding: 12px 16px;
+            border-radius: 16px;
+            border: 1px solid var(--border);
+        }
+
+        .header-title h1 {
+            color: var(--primary-dark);
+            font-size: 1.3rem;
+            font-weight: 800;
+        }
+
+        .header-title p {
+            color: var(--text-muted);
+            font-size: 0.75rem;
+        }
+
+        .config-btn {
+            background: #f1f5f9;
+            border: none;
+            font-size: 1.2rem;
+            padding: 8px 12px;
+            border-radius: 12px;
+            cursor: pointer;
+        }
+
+        .drawer {
+            position: fixed;
+            top: 0;
+            right: -100%; 
+            width: 88%;   
+            max-width: 300px;
+            height: 100%;
+            background: var(--card-bg);
+            box-shadow: -4px 0 20px rgba(0,0,0,0.15);
+            z-index: 1000;
+            transition: right 0.3s ease;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .drawer.open { right: 0; }
+
+        .drawer-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 10px;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 1.2rem;
+            cursor: pointer;
+            color: var(--text-muted);
+        }
+
+        .nav-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: var(--card-bg);
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: space-around;
+            padding: 10px;
+            z-index: 900;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-weight: 500;
+            border: none;
+            background: none;
+        }
+
+        .nav-item.active {
+            color: var(--primary);
+            font-weight: 700;
+        }
+
+        .nav-item span { font-size: 1.3rem; margin-bottom: 2px; }
+
+        .app-page { display: none; }
+        .app-page.active { display: block; }
+
+        .section-block {
+            background-color: var(--card-bg);
+            padding: 16px;
+            border-radius: 16px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.01);
+            margin-bottom: 16px;
+            border: 1px solid var(--border);
+        }
+
+        .section-block h3 {
+            margin-bottom: 14px;
+            font-size: 1.05rem;
+            font-weight: 700;
+        }
+
+        .filter-grid, form {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            width: 100%;
+        }
+
+        .form-group { 
+            display: flex; 
+            flex-direction: column; 
+            gap: 4px; 
+            width: 100%; 
+        }
+        
+        .form-group label { 
+            font-size: 0.78rem; 
+            font-weight: 600; 
+            color: var(--text-muted); 
+        }
+        
+        input, select {
+            width: 100% !important;
+            max-width: 100%;
+            padding: 10px 8px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            font-size: 0.9rem;
+            outline: none;
+            background: #fff;
+            box-sizing: border-box;
+            height: 42px;
+        }
+        input:focus, select:focus { border-color: var(--primary); }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+        @media (min-width: 360px) {
+            .dashboard { grid-template-columns: repeat(2, 1fr); }
+            .card-full { grid-column: span 2; }
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            padding: 14px;
+            border-radius: 14px;
+            border: 1px solid var(--border);
+        }
+
+        .card h3 { font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px;}
+        .card h2 { font-size: 1.4rem; font-weight: 700; }
+
+        .rateio-container {
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+            background: #f8fafc;
+            padding: 10px;
+            border-radius: 10px;
+            border: 1px dashed var(--border);
+        }
+
+        .btn {
+            padding: 11px 16px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            text-align: center;
+            height: 44px;
+            font-size: 0.95rem;
+        }
+        .btn:hover { background: var(--primary-dark); }
+        .btn-danger { background: var(--danger); }
+
+        .transaction-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border);
+            gap: 8px;
+        }
+        .transaction-item:last-child { border-bottom: none; }
+        .item-left { flex: 1; min-width: 0; }
+        .item-left h4 { font-size: 0.9rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .item-details { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0; font-size: 0.7rem; color: var(--text-muted); }
+        .item-rateio { font-size: 0.7rem; color: var(--text-muted); font-style: italic; }
+        
+        .item-right { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+        .actions-btn-group { display: flex; gap: 4px; }
+        .action-icon { background: none; border: none; cursor: pointer; font-size: 0.85rem; padding: 2px; }
+
+        .meta-item {
+            background: #f8fafc;
+            padding: 14px;
+            border-radius: 12px;
+            margin-bottom: 12px;
+            border: 1px solid var(--border);
+        }
+        .meta-header { display: flex; justify-content: space-between; font-weight: 600; margin-bottom: 6px; font-size: 0.9rem;}
+        .progress-bar-bg { background: #e2e8f0; height: 8px; border-radius: 4px; overflow: hidden; margin-bottom: 6px; }
+        .progress-bar-fill { background: var(--primary); height: 100%; width: 0%; }
+        .meta-footer { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text-muted); }
+
+        .insight-card {
+            background: #f1f5f9;
+            padding: 10px;
+            border-radius: 12px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .insight-bar-container { flex: 1; background: #e2e8f0; height: 8px; border-radius: 4px; overflow: hidden; margin: 0 8px; }
+        .insight-bar-fill { background: var(--primary); height: 100%; }
+
+        .config-box { background: #f8fafc; padding: 10px; border-radius: 10px; margin-bottom: 12px; }
+        .config-box h4 { font-size: 0.85rem; margin-bottom: 6px; }
+        .config-list { list-style: none; max-height: 110px; overflow-y: auto; background: #fff; border-radius: 8px; border: 1px solid var(--border); margin-top: 6px;}
+        .config-item { display: flex; justify-content: space-between; padding: 6px 8px; font-size: 0.8rem; border-bottom: 1px solid var(--border); align-items: center;}
+
+        .text-success { color: var(--success); }
+        .text-danger { color: var(--danger); }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <div class="header-title">
+                <h1>Nossa Conta 🪙</h1>
+                <p>Finanças Inteligentes</p>
+            </div>
+            <button class="config-btn" onclick="toggleDrawer()">⚙️</button>
+        </header>
+
+        <div class="drawer" id="drawer">
+            <div class="drawer-header">
+                <h3>Configurações</h3>
+                <button class="close-btn" onclick="toggleDrawer()">✕</button>
+            </div>
+            
+            <div class="config-box">
+                <h4>Categorias</h4>
+                <div style="display:flex; gap:4px;">
+                    <input type="text" id="new-cat-name" placeholder="Nome..." style="flex:1; height:36px;">
+                    <select id="new-cat-type" style="width: auto; height:36px; padding:0 4px;">
+                        <option value="saida">Saída</option>
+                        <option value="entrada">Entrada</option>
+                    </select>
+                    <button class="btn" onclick="addCategory()" style="width:auto; height:36px; padding:0 10px; line-height:0;">+</button>
+                </div>
+                <ul class="config-list" id="config-categories-list"></ul>
+            </div>
+
+            <div class="config-box">
+                <h4>Membros / Integrantes</h4>
+                <div style="display:flex; gap:4px;">
+                    <input type="text" id="new-member-name" placeholder="Nome..." style="flex:1; height:36px;">
+                    <button class="btn" onclick="addMember()" style="width:auto; height:36px; padding:0 10px; line-height:0;">+</button>
+                </div>
+                <ul class="config-list" id="config-members-list"></ul>
+            </div>
+        </div>
+
+        <div id="page-painel" class="app-page active">
+            <div class="section-block filter-grid">
+                <div class="form-group">
+                    <label>Filtrar por Categoria</label>
+                    <select id="filtro-categoria" onchange="updateInterface()"></select>
+                </div>
+                <div class="form-group">
+                    <label>De (Data)</label>
+                    <input type="date" id="filtro-data-inicio" onchange="updateInterface()">
+                </div>
+                <div class="form-group">
+                    <label>Até (Data)</label>
+                    <input type="date" id="filtro-data-fim" onchange="updateInterface()">
+                </div>
+            </div>
+
+            <div class="dashboard">
+                <div class="card card-full">
+                    <h3>Saldo Disponível</h3>
+                    <h2 id="card-saldo">R$ 0,00</h2>
+                </div>
+                <div class="card">
+                    <h3>Entradas</h3>
+                    <h2 id="card-entradas" class="text-success">R$ 0,00</h2>
+                </div>
+                <div class="card">
+                    <h3>Saídas</h3>
+                    <h2 id="card-saidas" class="text-danger">R$ 0,00</h2>
+                </div>
+            </div>
+
+            <div class="section-block">
+                <h3 id="form-title">Novo Lançamento</h3>
+                <form id="form-transacao">
+                    <input type="hidden" id="edit-id">
+                    
+                    <div class="form-group">
+                        <label>Descrição</label>
+                        <input type="text" id="descricao" placeholder="Ex: Feira, Cinema..." required>
+                    </div>
+                    <div class="form-group">
+                        <label>Valor Total (R$)</label>
+                        <input type="number" id="valor" placeholder="0,00" step="0.01" required oninput="calcularRateioAutomatico()">
+                    </div>
+                    <div class="form-group">
+                        <label>Tipo</label>
+                        <select id="tipo" onchange="renderFormCategories()" required>
+                            <option value="saida">Saída (-)</option>
+                            <option value="entrada">Entrada (+)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Categoria</label>
+                        <select id="categoria" required></select>
+                    </div>
+                    <div class="form-group">
+                        <label>Data</label>
+                        <input type="date" id="data-lancamento" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Quem Pagou?</label>
+                        <select id="responsavel" onchange="toggleRateioCampos()" required></select>
+                    </div>
+
+                    <div class="form-group rateio-container" id="container-rateio">
+                        <div class="form-group">
+                            <label id="lbl-part1">Valor Integrante 1</label>
+                            <input type="number" id="rateio-p1" placeholder="0,00" step="0.01">
+                        </div>
+                        <div class="form-group">
+                            <label id="lbl-part2">Valor Integrante 2</label>
+                            <input type="number" id="rateio-p2" placeholder="0,00" step="0.01">
+                        </div>
+                    </div>
+
+                    <div class="form-group" style="margin-top:4px;">
+                        <button type="submit" class="btn" id="btn-submit-form">Adicionar Lançamento</button>
+                    </div>
+                    <div class="form-group" id="btn-cancel-box" style="display:none;">
+                        <button type="button" class="btn btn-danger" onclick="resetForm()">Cancelar Edição</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="section-block">
+                <h3>Histórico de Lançamentos</h3>
+                <ul class="history-list" id="lista-transacoes"></ul>
+            </div>
+        </div>
+
+        <div id="page-metas" class="app-page">
+            <div class="section-block">
+                <h3>Criar Nova Meta</h3>
+                <form id="form-meta">
+                    <div class="form-group">
+                        <label>Objetivo</label>
+                        <input type="text" id="meta-nome" placeholder="Ex: Viagem de Férias" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Valor Alvo (R$)</label>
+                        <input type="number" id="meta-alvo" placeholder="5000" step="0.01" required>
+                    </div>
+                    <div class="form-group" style="margin-top:4px;">
+                        <button type="submit" class="btn">Criar Meta</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="section-block">
+                <h3>Acompanhamento de Metas</h3>
+                <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:12px;">Calculado proporcionalmente baseado no saldo acumulado.</p>
+                <div id="lista-metas"></div>
+            </div>
+        </div>
+
+        <div id="page-insights" class="app-page">
+            <div class="section-block">
+                <h3>Análise e Distribuição</h3>
+                <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:16px;">Divisão percentual das despesas no período ativo.</p>
+                <div id="distribuicao-gastos"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <nav class="nav-bar">
+        <button class="nav-item active" onclick="switchPage('painel', this)">
+            <span>📊</span>Painel
+        </button>
+        <button class="nav-item" onclick="switchPage('metas', this)">
+            <span>🎯</span>Metas
+        </button>
+        <button class="nav-item" onclick="switchPage('insights', this)">
+            <span>🧠</span>Insights
+        </button>
+    </nav>
+
+    <script>
+        const defaultCategories = [
+            { nome: 'Salário', tipo: 'entrada' }, { nome: 'Extras', tipo: 'entrada' },
+            { nome: 'Cartão de crédito', tipo: 'saida' }, { nome: 'Refeições', tipo: 'saida' },
+            { nome: 'Viagens', tipo: 'saida' }, { nome: 'Investimento', tipo: 'saida' },
+            { nome: 'Vestimenta', tipo: 'saida' }, { nome: 'Casa/Lazer', tipo: 'saida' }
+        ];
+        const defaultMembers = ['Ambos', 'Amor 1', 'Amor 2'];
+
+        let transacoes = JSON.parse(localStorage.getItem('cc_transacoes')) || [];
+        let categorias = JSON.parse(localStorage.getItem('cc_categorias')) || defaultCategories;
+        let membros = JSON.parse(localStorage.getItem('cc_membros')) || defaultMembers;
+        let metas = JSON.parse(localStorage.getItem('cc_metas')) || [];
+
+        const hoje = new Date();
+        const primeiroDia = new Date(hoje.getFullYear(), hoje.getMonth(), 1).toISOString().split('T')[0];
+        const ultimoDia = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0).toISOString().split('T')[0];
+        
+        document.getElementById('filtro-data-inicio').value = primeiroDia;
+        document.getElementById('filtro-data-fim').value = ultimoDia;
+        document.getElementById('data-lancamento').value = hoje.toISOString().split('T')[0];
+
+        function switchPage(pageId, button) {
+            document.querySelectorAll('.app-page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+            document.getElementById(`page-${pageId}`).classList.add('active');
+            button.classList.add('active');
+            updateInterface();
+        }
+
+        function toggleDrawer() { document.getElementById('drawer').classList.toggle('open'); }
+
+        function saveState() {
+            localStorage.setItem('cc_transacoes', JSON.stringify(transacoes));
+            localStorage.setItem('cc_categorias', JSON.stringify(categorias));
+            localStorage.setItem('cc_membros', JSON.stringify(membros));
+            localStorage.setItem('cc_metas', JSON.stringify(metas));
+        }
+
+        function renderFormCategories() {
+            const tipo = document.getElementById('tipo').value;
+            const catSelect = document.getElementById('categoria');
+            catSelect.innerHTML = '';
+            categorias.filter(c => c.tipo === tipo).forEach(c => {
+                catSelect.innerHTML += `<option value="${c.nome}">${c.nome}</option>`;
+            });
+        }
+
+        function renderSelectors() {
+            const filterCat = document.getElementById('filtro-categoria');
+            const prevVal = filterCat.value || 'geral';
+            filterCat.innerHTML = '<option value="geral">📊 Todas Categorias</option>';
+            categorias.forEach(c => {
+                filterCat.innerHTML += `<option value="${c.nome}">${c.tipo === 'entrada' ? '➕':'➖'} ${c.nome}</option>`;
+            });
+            filterCat.value = prevVal;
+
+            const respSelect = document.getElementById('responsavel');
+            respSelect.innerHTML = '';
+            membros.forEach(m => {
+                respSelect.innerHTML += `<option value="${m}">${m}</option>`;
+            });
+
+            const m1 = membros[1] || 'Parceiro A';
+            const m2 = membros[2] || 'Parceiro B';
+            document.getElementById('lbl-part1').textContent = `Valor: ${m1}`;
+            document.getElementById('lbl-part2').textContent = `Valor: ${m2}`;
+
+            renderFormCategories();
+            renderConfigLists();
+        }
+
+        function renderConfigLists() {
+            const cList = document.getElementById('config-categories-list');
+            cList.innerHTML = '';
+            categorias.forEach((c, i) => {
+                cList.innerHTML += `<li class="config-item">${c.nome} (${c.tipo}) <button class="action-icon text-danger" onclick="deleteConfig('cat', ${i})">🗑️</button></li>`;
+            });
+
+            const mList = document.getElementById('config-members-list');
+            mList.innerHTML = '';
+            membros.forEach((m, i) => {
+                if(i === 0) return;
+                mList.innerHTML += `<li class="config-item">${m} <button class="action-icon text-danger" onclick="deleteConfig('memb', ${i})">🗑️</button></li>`;
+            });
+        }
+
+        function toggleRateioCampos() {
+            const resp = document.getElementById('responsavel').value;
+            const container = document.getElementById('container-rateio');
+            if (resp === 'Ambos') {
+                container.style.display = 'flex';
+                calcularRateioAutomatico();
+            } else {
+                container.style.display = 'none';
+            }
+        }
+
+        function calcularRateioAutomatico() {
+            const total = parseFloat(document.getElementById('valor').value) || 0;
+            if(document.getElementById('responsavel').value === 'Ambos') {
+                document.getElementById('rateio-p1').value = (total / 2).toFixed(2);
+                document.getElementById('rateio-p2').value = (total / 2).toFixed(2);
+            }
+        }
+
+        function addCategory() {
+            const n = document.getElementById('new-cat-name').value.trim();
+            const t = document.getElementById('new-cat-type').value;
+            if(n) { categorias.push({nome: n, tipo: t}); saveState(); renderSelectors(); document.getElementById('new-cat-name').value=''; }
+        }
+        function addMember() {
+            const n = document.getElementById('new-member-name').value.trim();
+            if(n) { membros.push(n); saveState(); renderSelectors(); document.getElementById('new-member-name').value=''; }
+        }
+        function deleteConfig(type, index) {
+            if(type === 'cat') categorias.splice(index, 1);
+            if(type === 'memb') membros.splice(index, 1);
+            saveState(); renderSelectors(); updateInterface();
+        }
+
+        const formatarMoeda = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+        /* CORREÇÃO DO BUG DE EXIBIÇÃO: Normaliza datas removendo o fuso do WebView */
+        function updateInterface() {
+            const filterCat = document.getElementById('filtro-categoria').value;
+            const dateIni = document.getElementById('filtro-data-inicio').value;
+            const dateFim = document.getElementById('filtro-data-fim').value;
+
+            // Filtra os lançamentos considerando apenas o ano/mês/dia como texto limpo
+            const transacoesFiltradas = transacoes.filter(t => {
+                const bateuCat = (filterCat === 'geral' || t.categoria === filterCat);
+                const bateuData = (!dateIni || t.data >= dateIni) && (!dateFim || t.data <= dateFim);
+                return bateuCat && bateuData;
+            });
+
+            // Soma baseada em todos os registros salvos
+            let totEntradas = 0, totSaidas = 0;
+            transacoes.forEach(t => {
+                if(t.tipo === 'entrada') totEntradas += t.valor;
+                if(t.tipo === 'saida') totSaidas += t.valor;
+            });
+            let saldoGeralTotal = totEntradas - totSaidas;
+
+            // Calcula os totais com base na lista que passou pelo filtro de data ativo na tela
+            let entFiltrado = 0, saiFiltrado = 0;
+            transacoesFiltradas.forEach(t => {
+                if(t.tipo === 'entrada') entFiltrado += t.valor;
+                if(t.tipo === 'saida') { saiFiltrado += t.valor; } // Garante a soma perfeita de saídas filtradas
+            });
+
+            document.getElementById('card-saldo').textContent = formatarMoeda(saldoGeralTotal);
+            document.getElementById('card-entradas').textContent = formatarMoeda(entFiltrado);
+            document.getElementById('card-saidas').textContent = formatarMoeda(saiFiltrado);
+
+            const listContainer = document.getElementById('lista-transacoes');
+            listContainer.innerHTML = '';
+            
+            if(transacoesFiltradas.length === 0) {
+                listContainer.innerHTML = '<p style="text-align:center; color:var(--text-muted); font-size:0.85rem; padding:10px;">Nenhum registro encontrado.</p>';
+            }
+
+            [...transacoesFiltradas].reverse().forEach(t => {
+                let rateioTexto = '';
+                if(t.responsavel === 'Ambos' && t.rateio) {
+                    rateioTexto = `<div class="item-rateio">Divisão: ${membros[1] || 'P1'}: R$ ${t.rateio.p1.toFixed(2)} | ${membros[2] || 'P2'}: R$ ${t.rateio.p2.toFixed(2)}</div>`;
+                }
+
+                listContainer.innerHTML += `
+                    <li class="transaction-item">
+                        <div class="item-left">
+                            <h4>${t.descricao}</h4>
+                            <div class="item-details">
+                                <span>📅 ${t.data.split('-').reverse().join('/')}</span>
+                                <span>🏷️ ${t.categoria}</span>
+                                <span>👤 ${t.responsavel}</span>
+                            </div>
+                            ${rateioTexto}
+                        </div>
+                        <div class="item-right">
+                            <span class="${t.tipo === 'entrada' ? 'text-success':'text-danger'}" style="font-weight:700; font-size:0.9rem;">
+                                ${t.tipo === 'entrada' ? '+':'-'} ${formatarMoeda(t.valor)}
+                            </span>
+                            <div class="actions-btn-group">
+                                <button class="action-icon" onclick="editTransaction(${t.id})">✏️</button>
+                                <button class="action-icon text-danger" onclick="deleteTransaction(${t.id})">🗑️</button>
+                            </div>
+                        </div>
+                    </li>
+                `;
+            });
+
+            renderMetas(saldoGeralTotal);
+            renderInsights(transacoesFiltradas);
+        }
+
+        document.getElementById('form-transacao').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const id = document.getElementById('edit-id').value;
+            const desc = document.getElementById('descricao').value;
+            const val = parseFloat(document.getElementById('valor').value);
+            const tip = document.getElementById('tipo').value;
+            const cat = document.getElementById('categoria').value;
+            const dat = document.getElementById('data-lancamento').value;
+            const resp = document.getElementById('responsavel').value;
+
+            let rateioDados = null;
+            if(resp === 'Ambos') {
+                rateioDados = {
+                    p1: parseFloat(document.getElementById('rateio-p1').value) || 0,
+                    p2: parseFloat(document.getElementById('rateio-p2').value) || 0
+                };
+            }
+
+            const payload = { id: id ? Number(id) : Date.now(), descricao: desc, valor: val, tipo: tip, categoria: cat, data: dat, responsavel: resp, rateio: rateioDados };
+
+            if(id) {
+                const index = transacoes.findIndex(t => t.id === Number(id));
+                transacoes[index] = payload;
+            } else {
+                transacoes.push(payload);
+            }
+
+            saveState();
+            resetForm();
+            updateInterface();
+        });
+
+        function deleteTransaction(id) {
+            if(confirm("Deseja apagar permanentemente esse lançamento?")) {
+                transacoes = transacoes.filter(t => t.id !== id);
+                saveState();
+                updateInterface();
+            }
+        }
+
+        function editTransaction(id) {
+            const t = transacoes.find(t => t.id === id);
+            if(!t) return;
+
+            document.getElementById('edit-id').value = t.id;
+            document.getElementById('descricao').value = t.descricao;
+            document.getElementById('valor').value = t.valor;
+            document.getElementById('tipo').value = t.tipo;
+            renderFormCategories();
+            document.getElementById('categoria').value = t.categoria;
+            document.getElementById('data-lancamento').value = t.data;
+            document.getElementById('responsavel').value = t.responsavel;
+
+            if(t.responsavel === 'Ambos' && t.rateio) {
+                document.getElementById('container-rateio').style.display = 'flex';
+                document.getElementById('rateio-p1').value = t.rateio.p1;
+                document.getElementById('rateio-p2').value = t.rateio.p2;
+            } else {
+                document.getElementById('container-rateio').style.display = 'none';
+            }
+
+            document.getElementById('form-title').textContent = "✏️ Editando Lançamento";
+            document.getElementById('btn-submit-form').textContent = "Salvar Alterações";
+            document.getElementById('btn-cancel-box').style.display = 'block';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function resetForm() {
+            document.getElementById('form-transacao').reset();
+            document.getElementById('edit-id').value = '';
+            document.getElementById('form-title').textContent = "Novo Lançamento";
+            document.getElementById('btn-submit-form').textContent = "Adicionar Lançamento";
+            document.getElementById('btn-cancel-box').style.display = 'none';
+            document.getElementById('container-rateio').style.display = 'none';
+            document.getElementById('data-lancamento').value = new Date().toISOString().split('T')[0];
+            renderFormCategories();
+        }
+
+        document.getElementById('form-meta').addEventListener('submit', function(e){
+            e.preventDefault();
+            const nome = document.getElementById('meta-nome').value;
+            const alvo = parseFloat(document.getElementById('meta-alvo').value);
+            
+            metas.push({ id: Date.now(), nome, alvo });
+            saveState();
+            document.getElementById('form-meta').reset();
+            updateInterface();
+        });
+
+        function deleteMeta(id) {
+            metas = metas.filter(m => m.id !== id);
+            saveState();
+            updateInterface();
+        }
+
+        function renderMetas(saldoDisponivel) {
+            const container = document.getElementById('lista-metas');
+            container.innerHTML = '';
+            
+            if(metas.length === 0) {
+                container.innerHTML = '<p style="text-align:center; color:var(--text-muted); font-size:0.85rem;">Nenhuma meta definida ainda.</p>';
+                return;
+            }
+
+            let saldoRestante = Math.max(0, saldoDisponivel);
+
+            metas.forEach(m => {
+                let alocado = Math.min(saldoRestante, m.alvo);
+                saldoRestante -= alocado;
+                
+                let pct = m.alvo > 0 ? (alocado / m.alvo) * 100 : 0;
+
+                container.innerHTML += `
+                    <div class="meta-item">
+                        <div class="meta-header">
+                            <span>🎯 ${m.nome}</span>
+                            <button class="action-icon text-danger" onclick="deleteMeta(${m.id})" style="padding:0;">🗑️</button>
+                        </div>
+                        <div class="progress-bar-bg">
+                            <div class="progress-bar-fill" style="width: ${pct}%"></div>
+                        </div>
+                        <div class="meta-footer">
+                            <span>Progresso: ${pct.toFixed(1)}%</span>
+                            <span>${formatarMoeda(alocado)} de ${formatarMoeda(m.alvo)}</span>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function renderInsights(transacoesFiltradas) {
+            const container = document.getElementById('distribuicao-gastos');
+            container.innerHTML = '';
+
+            const saidasFiltradas = transacoesFiltradas.filter(t => t.tipo === 'saida');
+            const totalSaidasFiltradas = saidasFiltradas.reduce((acc, t) => acc + t.valor, 0);
+
+            if(saidasFiltradas.length === 0) {
+                container.innerHTML = '<p style="text-align:center; color:var(--text-muted); font-size:0.85rem;">Sem despesas salvas no período.</p>';
+                return;
+            }
+
+            const categoriasAcumuladas = {};
+            saidasFiltradas.forEach(t => {
+                categoriasAcumuladas[t.categoria] = (categoriasAcumuladas[t.categoria] || 0) + t.valor;
+            });
+
+            let maiorCategoria = '', maiorValor = 0;
+
+            for (let cat in categoriasAcumuladas) {
+                let valor = categoriasAcumuladas[cat];
+                let pct = (valor / totalSaidasFiltradas) * 100;
+                
+                if(valor > maiorValor) {
+                    maiorValor = valor;
+                    maiorCategoria = cat;
+                }
+
+                container.innerHTML += `
+                    <div class="insight-card">
+                        <div style="font-weight:600; font-size:0.8rem; width: 75px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${cat}</div>
+                        <div class="insight-bar-container">
+                            <div class="insight-bar-fill" style="width: ${pct}%"></div>
+                        </div>
+                        <div style="font-size:0.8rem; font-weight:700; color:var(--text-muted); text-align:right; width:40px;">
+                            ${pct.toFixed(0)}%
+                        </div>
+                    </div>
+                `;
+            }
+
+            if(maiorCategoria) {
+                const resumoTexto = `<div style="margin-top:16px; padding:12px; background:#e0e7ff; color:var(--primary-dark); border-radius:12px; font-weight:600; font-size:0.85rem; text-align:center;">
+                    💡 Resumo: Vocês priorizaram gastos com "${maiorCategoria}" (${((maiorValor/totalSaidasFiltradas)*100).toFixed(0)}% das saídas).
+                </div>`;
+                container.innerHTML += resumoTexto;
+            }
+        }
+
+        renderSelectors();
+        updateInterface();
+    </script>
+</body>
+</html>
